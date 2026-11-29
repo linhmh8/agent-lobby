@@ -70,9 +70,9 @@ Dark versions: [surface](docs/lobby-surface-dark.png), [list](docs/lobby-list-da
   make it wider beside the office or taller under it; the size is kept on the device like the zoom.
 - **List.** The toggle beside Office shows the same agents as rows ordered by state then age, each
   with a small animated state icon and the same detail underneath.
-- **Roles.** An optional `ghostline/role` label on an agent changes its character's outline:
-  `overseer` wears a hat and cape, `nexus` a headset, `meow` cat ears and a tail. Without the
-  label an agent is a plain character. Labels only change the drawing; the plugin grants nothing.
+- **Looks.** A character's skin, hair, clothes and outfit (plain, a hat and cape, a headset, or cat
+  ears and a tail) come from its agent's ID, so the same agent is always the same person. The look
+  says nothing about the agent.
 - **Reduced motion.** Nothing walks, travels or loops: characters stand where they belong, a line
   joins sender and recipient, and every animation shows its first frame.
 
