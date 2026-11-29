@@ -1,6 +1,6 @@
 import type { PaseoAgent } from "./paseo-types";
 import type { Exchange } from "./exchanges";
-import { STATE_LABEL, displayTitle, matches, roleOf, type CrewNode, type CrewState } from "./model";
+import { STATE_LABEL, displayTitle, matches, type CrewNode, type CrewState } from "./model";
 import type { Act, Office, Point, Presence } from "./office-model";
 import { SIDE_DOCK_MIN_WIDTH } from "./dock-model";
 import { crispScale } from "./pixel/scale";
@@ -135,7 +135,7 @@ export function characterLabel(
   saying?: string | null,
   visiting = false,
 ): string {
-  const parts = [visiting ? "Visitor" : null, displayTitle(agent), roleOf(agent), STATE_LABEL[state]];
+  const parts = [visiting ? "Visitor" : null, displayTitle(agent), STATE_LABEL[state]];
   if (saying) parts.push(saying);
   return parts.filter(Boolean).join(", ");
 }

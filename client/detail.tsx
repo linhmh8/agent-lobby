@@ -4,7 +4,7 @@ import type { PaseoAgent, PaseoApi } from "./paseo-types";
 import { useCallback, useState } from "react";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { AgentChat } from "./chat";
-import { displayModel, displayTitle, roleOf, STATE_LABEL, type CrewNode } from "./model";
+import { displayModel, displayTitle, STATE_LABEL, type CrewNode } from "./model";
 import { StateIcon } from "./sprites";
 import { Button, IconButton, Muted, font, radius, space, stateColor } from "./ui";
 
@@ -125,7 +125,6 @@ export function Detail({
     facts.push([key.slice(key.lastIndexOf("/") + 1), value]);
   }
   if (agent.lastError) facts.push(["Last error", agent.lastError]);
-  const secondary = [roleOf(agent), displayModel(agent)].filter(Boolean).join(" · ");
   const actions = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
       <IconButton
@@ -154,7 +153,7 @@ export function Detail({
             </Text>
             <Text numberOfLines={1} style={{ fontSize: font.xs, lineHeight: font.xs * 1.4, color: colors.foregroundMuted }}>
               <Text style={{ color: stateColor(theme, node.state) }}>{STATE_LABEL[node.state]}</Text>
-              {secondary ? ` · ${secondary}` : ""}
+              {` · ${displayModel(agent)}`}
             </Text>
           </View>
           {actions}

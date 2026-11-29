@@ -10,7 +10,6 @@ import {
   flatten,
   formatAge,
   groupByWorkspace,
-  roleOf,
   STATE_LABEL,
   summary,
   type CrewNode,
@@ -112,7 +111,6 @@ export function CrewList({
       const { node } = item;
       const { agent } = node;
       const isSelected = selected === agent.id;
-      const secondary = [roleOf(agent), displayModel(agent)].filter(Boolean).join(" · ");
       return (
         <View style={{ paddingHorizontal: space.sm }}>
           <Pressable
@@ -149,7 +147,7 @@ export function CrewList({
                 {displayTitle(agent)}
               </Text>
               <Muted theme={theme} size={font.xs} numberOfLines={1}>
-                {secondary}
+                {displayModel(agent)}
               </Muted>
             </View>
             <View style={{ alignItems: "flex-end", gap: 2 }}>

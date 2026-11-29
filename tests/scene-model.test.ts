@@ -212,12 +212,12 @@ describe("touchSlop", () => {
 });
 
 describe("characterLabel", () => {
-  it("says title, role and state, and what is being said", () => {
-    const dev = agent({ id: "m", title: "Fix login form", labels: { "ghostline/role": "meow" } });
-    expect(characterLabel(dev, "working")).toBe("Fix login form, Meow, Working");
-    expect(characterLabel(dev, "needs-input", "Run npm test")).toBe("Fix login form, Meow, Needs you, Run npm test");
+  it("says title and state, and what is being said", () => {
+    const dev = agent({ id: "m", title: "Fix login form", labels: { team: "billing" } });
+    expect(characterLabel(dev, "working")).toBe("Fix login form, Working");
+    expect(characterLabel(dev, "needs-input", "Run npm test")).toBe("Fix login form, Needs you, Run npm test");
     expect(characterLabel(agent({ id: "abcdefghij" }), "closed")).toBe("claude · abcdefg, Closed");
-    expect(characterLabel(dev, "idle", null, true)).toBe("Visitor, Fix login form, Meow, Idle");
+    expect(characterLabel(dev, "idle", null, true)).toBe("Visitor, Fix login form, Idle");
   });
 });
 

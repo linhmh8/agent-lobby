@@ -17,7 +17,6 @@ import {
   filterForest,
   groupByWorkspace,
   matches,
-  roleOf,
   activityAt,
   formatAge,
   nextAgeChange,
@@ -502,7 +501,7 @@ export function CrewView({ scope: homeScope, theme, host, layout, navigation }: 
                   <Pressable
                     key={node.agent.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${displayTitle(node.agent)}, ${[roleOf(node.agent), STATE_LABEL[node.state]].filter(Boolean).join(", ")}`}
+                    accessibilityLabel={`${displayTitle(node.agent)}, ${STATE_LABEL[node.state]}`}
                     onPress={() => setSelected(node.agent.id)}
                     style={pressStyle(({ hovered, pressed }) => ({
                       minHeight: 44,
@@ -517,9 +516,7 @@ export function CrewView({ scope: homeScope, theme, host, layout, navigation }: 
                       {displayTitle(node.agent)}
                     </Text>
                     <Muted theme={theme} size={font.xs} numberOfLines={1}>
-                      {[roleOf(node.agent), displayModel(node.agent), formatAge(activityAt(node.agent), now)]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {`${displayModel(node.agent)} · ${formatAge(activityAt(node.agent), now)}`}
                     </Muted>
                   </Pressable>
                 ))}
