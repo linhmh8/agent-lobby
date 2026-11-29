@@ -113,8 +113,8 @@ describe("helpers", () => {
   });
 
   it("matches across title, labels and workspace name", () => {
-    const a = agent({ id: "abc", title: "Fix login", labels: { "ghostline/role": "meow" } });
-    expect(matches(a, "MEOW", null)).toBe(true);
+    const a = agent({ id: "abc", title: "Fix login", labels: { team: "billing" } });
+    expect(matches(a, "BILLING", null)).toBe(true);
     expect(matches(a, "alpha", "Alpha")).toBe(true);
     expect(matches(a, "nope", null)).toBe(false);
   });

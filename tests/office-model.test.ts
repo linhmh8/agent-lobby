@@ -62,8 +62,8 @@ const inside = (inner: Rect, outer: Rect) =>
 /** A root, its child, that child's three children, plus two agents on their own. */
 function crew(): PaseoAgent[] {
   return [
-    agent({ id: "boss", labels: { "ghostline/role": "overseer" } }),
-    agent({ id: "lead", labels: { "ghostline/role": "nexus", "paseo.parent-agent-id": "boss" } }),
+    agent({ id: "boss" }),
+    agent({ id: "lead" }, "boss"),
     agent({ id: "solo-1" }),
     agent({ id: "dev-a" }, "lead"),
     agent({ id: "dev-b" }, "lead"),
@@ -133,10 +133,9 @@ describe("layoutOffice", () => {
       parentId: "lead",
       leadId: "lead",
       depth: 2,
-      role: null,
       remote: false,
     });
-    expect(layout.desks.get("lead")).toMatchObject({ leadId: "boss", role: "Nexus", depth: 1 });
+    expect(layout.desks.get("lead")).toMatchObject({ leadId: "boss", depth: 1 });
     expect(layout.desks.get("boss")).toMatchObject({ seatKey: "boss/boss/0", parentId: null });
     expect(room?.pods.filter((entry) => entry.width === DESK_WIDTH).map((entry) => entry.rootId)).toEqual(["solo-1", "solo-2"]);
     const desk = layout.desks.get("dev-a");
@@ -440,7 +439,7 @@ describe("closed agents", () => {
 });
 
 describe("visitors", () => {
-  const boss = agent({ id: "boss", workspaceId: "ws-home", labels: { "ghostline/role": "overseer" } });
+  const boss = agent({ id: "boss", workspaceId: "ws-home" });
   const lead = agent({ id: "lead", labels: { "paseo.parent-agent-id": "boss" } });
   const dev = agent({ id: "dev" }, "lead");
   const all = [boss, lead, dev];

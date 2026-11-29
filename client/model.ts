@@ -21,7 +21,6 @@ export const STATE_LABEL: Record<CrewState, string> = {
 };
 
 export const PARENT_LABEL = "paseo.parent-agent-id";
-export const ROLE_LABEL = "ghostline/role";
 
 export function crewState(agent: PaseoAgent): CrewState {
   if (agent.pendingPermissions.length > 0 || agent.attentionReason === "permission") {
@@ -37,12 +36,6 @@ export function crewState(agent: PaseoAgent): CrewState {
 /** Paseo stamps the creator on the `paseo.parent-agent-id` label; the snapshot carries no other parent field. */
 export function parentAgentId(agent: PaseoAgent): string | null {
   return agent.labels[PARENT_LABEL] || null;
-}
-
-export function roleOf(agent: PaseoAgent): string | null {
-  const value = agent.labels[ROLE_LABEL];
-  if (!value) return null;
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 export function activityAt(agent: PaseoAgent): string {

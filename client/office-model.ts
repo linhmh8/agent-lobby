@@ -1,6 +1,6 @@
 import type { PaseoAgent } from "./paseo-types";
 import { PROPS, PROP_USES } from "./pixel/props";
-import { STATE_ORDER, activityAt, parentAgentId, roleOf, type CrewGroup, type CrewNode, type CrewState } from "./model";
+import { STATE_ORDER, activityAt, parentAgentId, type CrewGroup, type CrewNode, type CrewState } from "./model";
 
 /**
  * The office, in tiles. A room per workspace, a pod per crew tree, a desk per
@@ -61,7 +61,6 @@ export interface Desk {
   /** The agent whose team this desk belongs to; the root leads its own desk. */
   leadId: string;
   depth: number;
-  role: string | null;
   /** True when the agent runs in another workspace than the room it sits in. */
   remote: boolean;
   /** Top-left tile of the desk cell, in office coordinates. */
@@ -314,7 +313,6 @@ function placePod(plan: PodPlan, origin: Point, workspaceId: string): Pod {
         parentId: member.parentId,
         leadId: block.team.leadId,
         depth: member.depth,
-        role: roleOf(member.agent),
         remote: (member.agent.workspaceId ?? "") !== workspaceId,
         cell,
         // Half a tile in: under the middle of the desk. It stands up where it sat, in front of its
