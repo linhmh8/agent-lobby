@@ -1,6 +1,6 @@
-export { officePalette, lookFor, slotIndex, paletteColor, type Palette, type CharacterLook, type Slot } from "./palette";
+export { officePalette, lookFor, slotIndex, paletteColor, type Palette, type CharacterLook, type CharacterOutfit, type Slot } from "./palette";
 export { character, CHARACTER_FRAMES, CHARACTER_HEIGHT, CHARACTER_WIDTH, LYING_HEIGHT, LYING_WIDTH } from "./characters";
-export type { CharacterPose, CharacterRole, CharacterSpec, Facing } from "./characters";
+export type { CharacterPose, CharacterSpec, Facing } from "./characters";
 export { archiveLevel, door, prop, tile, wallTop, wallTopAt, PROPS, PROP_USES, TILE } from "./props";
 export type { PropId, PropInfo, PropOptions, ScreenState, TileId, UsePoint, WallJoins } from "./props";
 export { emote, EMOTE_ANCHOR, EMOTE_FRAMES, EMOTE_SIZE, type EmoteId } from "./emotes";

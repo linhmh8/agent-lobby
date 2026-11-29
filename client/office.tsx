@@ -30,7 +30,6 @@ import {
   moveKind,
   roomsInView,
   spotOf,
-  spriteRole,
   touchSlop,
   walkPath,
   type Heading,
@@ -339,7 +338,6 @@ const Character = memo(
             theme={theme}
             tile={tile}
             agentId={agent.id}
-            role={spriteRole(agent)}
             pose={pose}
             heading={walking ?? presence.facing}
             cycle={cycle}

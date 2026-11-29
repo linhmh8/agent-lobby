@@ -295,12 +295,17 @@ export function officePalette(theme: PluginTheme): Palette {
   return palette;
 }
 
+/** What a character wears over the shared body: `hat` comes with a cape, `cat` is ears and a tail. */
+export type CharacterOutfit = "plain" | "hat" | "headset" | "cat";
+export const OUTFITS: readonly CharacterOutfit[] = ["plain", "hat", "headset", "cat"];
+
 export interface CharacterLook {
   readonly skin: number;
   readonly hair: number;
   readonly hairStyle: number;
   readonly shirt: number;
   readonly pants: number;
+  readonly outfit: CharacterOutfit;
 }
 
 export const HAIR_STYLE_COUNT = 3;
@@ -320,7 +325,7 @@ function hash(text: string): number {
   return value >>> 0;
 }
 
-/** The same id always gets the same person. */
+/** The same id always gets the same person. Nothing else about an agent decides its look. */
 export function lookFor(agentId: string): CharacterLook {
   const seed = hash(agentId);
   const other = hash(`${agentId}/look`);
@@ -330,5 +335,6 @@ export function lookFor(agentId: string): CharacterLook {
     hairStyle: (seed >>> 16) % HAIR_STYLE_COUNT,
     shirt: other % SHIRT_COUNT,
     pants: (other >>> 8) % PANTS_COUNT,
+    outfit: OUTFITS[(other >>> 16) % OUTFITS.length]!,
   };
 }

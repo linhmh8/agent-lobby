@@ -20,7 +20,6 @@ import {
   roomsInView,
   sceneScale,
   spotOf,
-  spriteRole,
   touchSlop,
   autoScale,
   fitScale,
@@ -212,14 +211,7 @@ describe("touchSlop", () => {
   });
 });
 
-describe("spriteRole and characterLabel", () => {
-  it("reads the role label and falls back to a plain agent", () => {
-    expect(spriteRole(agent({ id: "a", labels: { "ghostline/role": "nexus" } }))).toBe("nexus");
-    expect(spriteRole(agent({ id: "b", labels: { "ghostline/role": "Overseer" } }))).toBe("overseer");
-    expect(spriteRole(agent({ id: "c", labels: { "ghostline/role": "janitor" } }))).toBe("agent");
-    expect(spriteRole(agent({ id: "d" }))).toBe("agent");
-  });
-
+describe("characterLabel", () => {
   it("says title, role and state, and what is being said", () => {
     const dev = agent({ id: "m", title: "Fix login form", labels: { "ghostline/role": "meow" } });
     expect(characterLabel(dev, "working")).toBe("Fix login form, Meow, Working");

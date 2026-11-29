@@ -31,7 +31,7 @@ import {
   type EmoteId,
   type Facing,
 } from "./pixel";
-import { CHARACTER_HEIGHT, type Heading, type SpriteRole } from "./scene-model";
+import { CHARACTER_HEIGHT, type Heading } from "./scene-model";
 
 /**
  * The only module of the scene that knows the sprite catalogue in
@@ -174,7 +174,6 @@ export const CharacterSprite = memo(function CharacterSprite({
   theme,
   tile,
   agentId,
-  role,
   pose: wanted,
   heading,
   cycle = null,
@@ -182,9 +181,8 @@ export const CharacterSprite = memo(function CharacterSprite({
   carry = null,
   lift = 0,
 }: SpriteProps & {
-  /** Decides the look; the same id is always the same person. */
+  /** Decides the look, outfit included; the same id is always the same person. */
   agentId: string;
-  role: SpriteRole;
   pose: CharacterPose;
   heading: Heading;
   /** Which frame of the pose shows on each beat; null for the still. */
@@ -196,7 +194,7 @@ export const CharacterSprite = memo(function CharacterSprite({
   lift?: number;
 }) {
   const scale = artScale(tile);
-  const animation = characterAnimation({ role, look: lookFor(agentId), ...pose(wanted, heading), carry });
+  const animation = characterAnimation({ look: lookFor(agentId), ...pose(wanted, heading), carry });
   return (
     <View style={{ width: tile, height: tile * CHARACTER_HEIGHT }}>
       <Loop theme={theme} animation={animation} scale={scale} cycle={cycle} paused={paused} x={tile / 2} y={tile * CHARACTER_HEIGHT - lift * scale} />

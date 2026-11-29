@@ -128,13 +128,6 @@ export function touchSlop(size: number): number {
   return Math.max(0, Math.ceil((MIN_TOUCH - size) / 2));
 }
 
-export type SpriteRole = "overseer" | "nexus" | "meow" | "agent";
-
-export function spriteRole(agent: PaseoAgent): SpriteRole {
-  const role = roleOf(agent)?.toLowerCase();
-  return role === "overseer" || role === "nexus" || role === "meow" ? role : "agent";
-}
-
 /** What a screen reader hears for a character: what the pixels say. */
 export function characterLabel(
   agent: PaseoAgent,

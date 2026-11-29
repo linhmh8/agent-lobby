@@ -58,9 +58,9 @@ facing up carries the chair's back in its own drawing, so the order chair, desk,
 for every pose. `sit` facing up is the typing pose; its two frames are the keystrokes. `sleep`
 ignores facing.
 
-Roles differ in outline, not only colour: the overseer has a brimmed hat and a cape, the nexus a
-headset with an antenna, a meow cat ears and a tail, a plain agent none of these. `lookFor(agentId)`
-picks skin, hair, hair style, shirt and trousers, the same every time for the same id.
+Outfits differ in outline, not only colour: `hat` is a brimmed hat and a cape, `headset` a headset
+with an antenna, `cat` cat ears and a tail, `plain` none of these. `lookFor(agentId)` picks skin,
+hair, hair style, shirt, trousers and outfit, the same every time for the same id.
 
 ## Scale
 

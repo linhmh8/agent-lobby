@@ -8,7 +8,7 @@ import {
   CHARACTER_WIDTH,
   character,
 } from "../client/pixel/characters";
-import type { CharacterPose, CharacterRole, Facing } from "../client/pixel/characters";
+import type { CharacterPose, Facing } from "../client/pixel/characters";
 import {
   BUBBLE_HEIGHT,
   BUBBLE_MAX_CACHED,
@@ -27,7 +27,8 @@ import { ICON_FRAMES, ICON_SIZE, icon, type IconState } from "../client/pixel/ic
 import { ELLIPSIS, FACES, FALLBACK, FONT_HEIGHT, GLYPH_CHARS, ICON, glyph } from "../client/pixel/font";
 import { COMPOSITE_MAX_ENTRIES, composite, mirror, paint, type Bitmap } from "../client/pixel/grid";
 import { Lru } from "../client/pixel/lru";
-import { SHADOW_OF, SLOTS, lookFor, officePalette, paletteColor, slotIndex } from "../client/pixel/palette";
+import { OUTFITS, SHADOW_OF, SLOTS, lookFor, officePalette, paletteColor, slotIndex } from "../client/pixel/palette";
+import type { CharacterLook } from "../client/pixel/palette";
 import { adler32, crc32, deflate, encodeIndexedPng, pngDataUri, toBase64, upscale, type Rgba } from "../client/pixel/png";
 import { PROPS, PROP_USES, TILE, archiveLevel, door, prop, tile, wallTop, wallTopAt } from "../client/pixel/props";
 import type { PropId, ScreenState, TileId } from "../client/pixel/props";
@@ -65,7 +66,6 @@ const DARK: PluginTheme = {
   },
 };
 
-const ROLES: CharacterRole[] = ["overseer", "nexus", "meow", "agent"];
 const POSES: CharacterPose[] = ["idle", "walk", "sit", "sleep", "drink", "talk", "stretch", "doze", "lie"];
 const FACINGS: Facing[] = ["down", "up", "left", "right"];
 const EMOTES: EmoteId[] = ["alert", "question", "fail", "check", "zzz", "thinking", "readyCup"];
@@ -106,7 +106,9 @@ const TILE_IDS: TileId[] = [
   "pod2",
   "pod3",
 ];
-const LOOK = lookFor("agent-1");
+// Plain, so a test of the body is not a test of whatever "agent-1" happens to wear.
+const LOOK: CharacterLook = { ...lookFor("agent-1"), outfit: "plain" };
+const CAT: CharacterLook = { ...LOOK, outfit: "cat" };
 const bytes = (text: string) => Uint8Array.from(Buffer.from(text, "latin1"));
 
 /** Reads back a PNG written by the encoder: checks every CRC and returns the palette indices. */
@@ -181,7 +183,7 @@ describe("png", () => {
 
   it("upscales by repeating pixels", () => {
     expect([...upscale(Uint8Array.of(1, 2, 3, 4), 2, 2, 2)]).toEqual([1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 4, 4]);
-    const sprite = character({ role: "meow", look: LOOK });
+    const sprite = character({ look: CAT });
     const uri = pngDataUri(sprite.pixels, sprite.width, sprite.height, officePalette(LIGHT).colors, 4);
     expect(uri.startsWith("data:image/png;base64,")).toBe(true);
     const image = decode(Uint8Array.from(Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64")));
@@ -252,15 +254,25 @@ describe("palette", () => {
     const looks = new Set(Array.from({ length: 40 }, (_, index) => JSON.stringify(lookFor(`agent-${index}`))));
     expect(looks.size).toBeGreaterThanOrEqual(36);
   });
+
+  it("dresses a crowd in every outfit, from the id alone", () => {
+    const worn = new Map(OUTFITS.map((outfit) => [outfit, 0]));
+    for (let index = 0; index < 400; index++) {
+      const { outfit } = lookFor(`agent-${index}`);
+      worn.set(outfit, worn.get(outfit)! + 1);
+    }
+    // A quarter each, give or take: nobody's outfit is the usual one.
+    for (const outfit of OUTFITS) expect(worn.get(outfit), outfit).toBeGreaterThanOrEqual(70);
+  });
 });
 
 describe("characters", () => {
-  it("draws every role, pose, facing and frame at one size", () => {
-    for (const role of ROLES) {
+  it("draws every outfit, pose, facing and frame at one size", () => {
+    for (const outfit of OUTFITS) {
       for (const pose of POSES) {
         for (const facing of FACINGS) {
           for (let frame = 0; frame < CHARACTER_FRAMES[pose]; frame++) {
-            const sprite = character({ role, look: LOOK, pose, facing, frame });
+            const sprite = character({ look: { ...LOOK, outfit }, pose, facing, frame });
             // Lying down is the one pose drawn sideways.
             const [width, height] = pose === "lie" ? [24, 16] : [CHARACTER_WIDTH, CHARACTER_HEIGHT];
             expect([sprite.width, sprite.height]).toEqual([width, height]);
@@ -277,13 +289,13 @@ describe("characters", () => {
     }
   });
 
-  it("tells the roles apart by outline alone, from the front and from behind", () => {
+  it("tells the outfits apart by outline alone, from the front and from behind", () => {
     for (const facing of ["down", "up"] as const) {
       for (const pose of ["idle", "sit"] as const) {
-        const shapes = ROLES.map((role) => opaque(character({ role, look: LOOK, pose, facing })));
+        const shapes = OUTFITS.map((outfit) => opaque(character({ look: { ...LOOK, outfit }, pose, facing })));
         for (let a = 0; a < shapes.length; a++) {
           for (let b = a + 1; b < shapes.length; b++) {
-            expect(difference(shapes[a]!, shapes[b]!), `${ROLES[a]} vs ${ROLES[b]} ${pose} ${facing}`).toBeGreaterThanOrEqual(8);
+            expect(difference(shapes[a]!, shapes[b]!), `${OUTFITS[a]} vs ${OUTFITS[b]} ${pose} ${facing}`).toBeGreaterThanOrEqual(8);
           }
         }
       }
@@ -291,10 +303,10 @@ describe("characters", () => {
   });
 
   it("returns one object per drawing and wraps frames", () => {
-    const spec = { role: "nexus", look: LOOK, pose: "walk", facing: "left" } as const;
+    const spec = { look: { ...LOOK, outfit: "headset" }, pose: "walk", facing: "left" } as const;
     expect(character({ ...spec, frame: 1 })).toBe(character({ ...spec, frame: 5 }));
     expect(character({ ...spec, frame: -1 })).toBe(character({ ...spec, frame: 3 }));
-    expect(character({ role: "agent", look: LOOK })).toBe(character({ role: "agent", look: { ...LOOK }, pose: "idle", facing: "down", frame: 0 }));
+    expect(character({ look: LOOK })).toBe(character({ look: { ...LOOK }, pose: "idle", facing: "down", frame: 0 }));
   });
 
   it("moves between frames", () => {
@@ -305,15 +317,15 @@ describe("characters", () => {
       ["sit", "up"],
       ["sleep", "up"],
     ] as const) {
-      const first = character({ role: "agent", look: LOOK, pose, facing, frame: 0 });
-      const second = character({ role: "agent", look: LOOK, pose, facing, frame: 1 });
+      const first = character({ look: LOOK, pose, facing, frame: 0 });
+      const second = character({ look: LOOK, pose, facing, frame: 1 });
       expect(difference([...first.pixels], [...second.pixels]), `${pose} ${facing}`).toBeGreaterThan(0);
     }
   });
 
   it("mirrors left from right", () => {
-    const right = character({ role: "agent", look: LOOK, facing: "right" });
-    const left = character({ role: "agent", look: LOOK, facing: "left" });
+    const right = character({ look: LOOK, facing: "right" });
+    const left = character({ look: LOOK, facing: "left" });
     // The body is symmetric; the head is the part that turns.
     const head = (bitmap: Bitmap) => ({ width: 16, height: 12, pixels: bitmap.pixels.slice(0, 16 * 12) });
     expect(mirror(head(left)).pixels).toEqual(head(right).pixels);
@@ -321,18 +333,18 @@ describe("characters", () => {
   });
 
   it("puts a cup in the hand, except from behind", () => {
-    const empty = character({ role: "agent", look: LOOK });
-    const holding = character({ role: "agent", look: LOOK, carry: "cup" });
+    const empty = character({ look: LOOK });
+    const holding = character({ look: LOOK, carry: "cup" });
     expect(difference([...empty.pixels], [...holding.pixels])).toBeGreaterThanOrEqual(8);
-    expect(holding).toBe(character({ role: "agent", look: LOOK, carry: "cup" }));
-    expect(character({ role: "agent", look: LOOK, facing: "up", carry: "cup" }).pixels).toEqual(
-      character({ role: "agent", look: LOOK, facing: "up" }).pixels,
+    expect(holding).toBe(character({ look: LOOK, carry: "cup" }));
+    expect(character({ look: LOOK, facing: "up", carry: "cup" }).pixels).toEqual(
+      character({ look: LOOK, facing: "up" }).pixels,
     );
   });
 
   it("acts on the second frame of each activity", () => {
     const frames = (pose: CharacterPose, facing: Facing) =>
-      [0, 1].map((frame) => character({ role: "agent", look: LOOK, pose, facing, frame }));
+      [0, 1].map((frame) => character({ look: LOOK, pose, facing, frame }));
     for (const [pose, facing, least] of [
       ["drink", "down", 10],
       ["drink", "right", 10],
@@ -350,34 +362,34 @@ describe("characters", () => {
     const reach = (bitmap: Bitmap) => opaque(bitmap).slice(0, 16 * 7).filter((value, index) => value && (index % 16 < 3 || index % 16 > 12)).length;
     expect(reach(frames("stretch", "down")[1]!)).toBeGreaterThan(reach(frames("stretch", "down")[0]!) + 6);
     // Drinking carries the cup without being told to.
-    expect(frames("drink", "down")[0]!.pixels).toEqual(character({ role: "agent", look: LOOK, carry: "cup" }).pixels);
+    expect(frames("drink", "down")[0]!.pixels).toEqual(character({ look: LOOK, carry: "cup" }).pixels);
   });
 
   it("shuts the eyes to doze and to lie down", () => {
     const eye = slotIndex("outline");
-    const awake = character({ role: "agent", look: LOOK, pose: "sit", facing: "down" });
-    const dozing = character({ role: "agent", look: LOOK, pose: "doze" });
+    const awake = character({ look: LOOK, pose: "sit", facing: "down" });
+    const dozing = character({ look: LOOK, pose: "doze" });
     expect(difference([...awake.pixels], [...dozing.pixels])).toBeGreaterThan(6);
     // A lying figure is a standing one turned a quarter turn: same number of drawn pixels, bar the eyes.
-    const lying = character({ role: "meow", look: LOOK, pose: "lie" });
-    const standing = character({ role: "meow", look: LOOK });
+    const lying = character({ look: CAT, pose: "lie" });
+    const standing = character({ look: CAT });
     const drawn = (bitmap: Bitmap) => opaque(bitmap).filter(Boolean).length;
     expect(drawn(lying)).toBe(drawn(standing));
     expect([...lying.pixels].filter((value) => value === eye).length).not.toBe(0);
   });
 
   it("holds a book from the front only", () => {
-    const empty = character({ role: "agent", look: LOOK, pose: "sit", facing: "down" });
-    const reading = character({ role: "agent", look: LOOK, pose: "sit", facing: "down", carry: "book" });
+    const empty = character({ look: LOOK, pose: "sit", facing: "down" });
+    const reading = character({ look: LOOK, pose: "sit", facing: "down", carry: "book" });
     expect(difference([...empty.pixels], [...reading.pixels])).toBeGreaterThanOrEqual(12);
-    expect(character({ role: "agent", look: LOOK, facing: "up", carry: "book" }).pixels).toEqual(
-      character({ role: "agent", look: LOOK, facing: "up" }).pixels,
+    expect(character({ look: LOOK, facing: "up", carry: "book" }).pixels).toEqual(
+      character({ look: LOOK, facing: "up" }).pixels,
     );
   });
 
   it("shows a different person for a different look", () => {
-    const one = character({ role: "meow", look: { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0 } });
-    const other = character({ role: "meow", look: { skin: 3, hair: 4, hairStyle: 1, shirt: 5, pants: 2 } });
+    const one = character({ look: { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0, outfit: "cat" } });
+    const other = character({ look: { skin: 3, hair: 4, hairStyle: 1, shirt: 5, pants: 2, outfit: "cat" } });
     expect(difference([...one.pixels], [...other.pixels])).toBeGreaterThan(60);
   });
 });
@@ -636,18 +648,17 @@ describe("cache bounds", () => {
   });
 
   it("forgets old character drawings and redraws them on demand", () => {
-    const look = { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0 };
-    const first = character({ role: "agent", look });
+    const look = { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0, outfit: "plain" } as const;
+    const first = character({ look });
     for (let index = 0; index < CHARACTER_MAX_CACHED; index++) {
       character({
-        role: ROLES[index % 4]!,
-        look: { skin: index % 5, hair: Math.floor(index / 5) % 6, hairStyle: 1, shirt: Math.floor(index / 30) % 8, pants: 1 },
+        look: { skin: index % 5, hair: Math.floor(index / 5) % 6, hairStyle: 1, shirt: Math.floor(index / 30) % 8, pants: 1, outfit: OUTFITS[index % 4]! },
         pose: "walk",
         facing: FACINGS[Math.floor(index / 240) % 4]!,
         frame: Math.floor(index / 960),
       });
     }
-    const again = character({ role: "agent", look });
+    const again = character({ look });
     expect(again).not.toBe(first);
     expect(again.pixels).toEqual(first.pixels);
   });
@@ -1036,10 +1047,10 @@ describe("animation strips", () => {
     expect(stateIcon("working")).toMatchObject({ frames: 4, frameWidth: 8, frameHeight: 8 });
     expect(stateIcon("working").strip.width).toBe(32);
     expect(emoteAnimation("readySpark")).toMatchObject({ frames: 8, frameWidth: 12 });
-    const walk = characterAnimation({ role: "meow", look: LOOK, pose: "walk", facing: "left" });
+    const walk = characterAnimation({ look: CAT, pose: "walk", facing: "left" });
     expect([walk.frames, walk.strip.width, walk.strip.height]).toEqual([4, 64, 24]);
-    expect(walk.still).toBe(character({ role: "meow", look: LOOK, pose: "walk", facing: "left", frame: 0 }));
-    const lying = characterAnimation({ role: "meow", look: LOOK, pose: "lie" });
+    expect(walk.still).toBe(character({ look: CAT, pose: "walk", facing: "left", frame: 0 }));
+    const lying = characterAnimation({ look: CAT, pose: "lie" });
     expect([lying.frameWidth, lying.frameHeight, lying.anchor]).toEqual([24, 16, { x: 12, y: 16 }]);
     for (const one of [stateIcon("needs-input"), stateIcon("idle"), deskAnimation("lit"), emoteAnimation("readyBob"), walk]) {
       expect(one.frameMs).toBeGreaterThanOrEqual(100);
@@ -1049,7 +1060,7 @@ describe("animation strips", () => {
 
   it("returns the same animation for the same thing, within a bound", () => {
     expect(stateIcon("ready")).toBe(stateIcon("ready"));
-    expect(characterAnimation({ role: "agent", look: LOOK })).toBe(characterAnimation({ role: "agent", look: { ...LOOK }, pose: "idle" }));
+    expect(characterAnimation({ look: LOOK })).toBe(characterAnimation({ look: { ...LOOK }, pose: "idle" }));
     const first = animation("bound-0", [tile("floor")], 100);
     for (let index = 1; index <= ANIMATION_MAX_CACHED; index++) animation(`bound-${index}`, [tile("floor")], 100);
     expect(animation("bound-0", [tile("floor")], 100)).not.toBe(first);

@@ -1,17 +1,16 @@
 import { blit, canvas, mirror, paint, type Bitmap, type Canvas, type Legend } from "./grid";
 import { Lru } from "./lru";
-import type { CharacterLook, Slot } from "./palette";
+import type { CharacterLook, CharacterOutfit, Slot } from "./palette";
 import { CHAIR_ROWS, PROP_LEGEND } from "./props";
 
 /**
  * People, 16 x 24, feet on the bottom row (lying down, 24 x 16). A character is composed from layers (cape or tail,
- * body, chair back, head, headgear), so every role shares one body and every pose shares one head.
+ * body, chair back, head, headgear), so every outfit shares one body and every pose shares one head.
  *
  * Legend: o outline, s/S skin, h/H hair, t/T shirt, p pants, b shoes,
- * a/A the role's gear colours, c/C cape.
+ * a/A the outfit's gear colours, c/C cape.
  */
 
-export type CharacterRole = "overseer" | "nexus" | "meow" | "agent";
 /** `sit` facing up is the back view at a desk, and its two frames are typing. */
 export type CharacterPose =
   | "idle"
@@ -45,7 +44,6 @@ export const CHARACTER_FRAMES: Readonly<Record<CharacterPose, number>> = {
 };
 
 export interface CharacterSpec {
-  readonly role: CharacterRole;
   readonly look: CharacterLook;
   readonly pose?: CharacterPose;
   readonly facing?: Facing;
@@ -251,7 +249,7 @@ const TAIL = [
   "...........oao..",
   "...........oo...",
 ];
-const BACK_ITEM_TOP: Readonly<Record<CharacterRole, number>> = { overseer: 13, meow: 15, nexus: 0, agent: 0 };
+const BACK_ITEM_TOP: Readonly<Record<CharacterOutfit, number>> = { hat: 13, cat: 15, headset: 0, plain: 0 };
 
 const HAT = [
   "................",
@@ -284,12 +282,12 @@ const EARS = [
 ];
 const EARS_BACK = EARS.map((line) => line.replace(/A/g, "a"));
 
-function legendFor(look: CharacterLook, role: CharacterRole): Legend {
-  const gear: Record<CharacterRole, readonly [Slot, Slot]> = {
-    overseer: ["hat", "hatBand"],
-    nexus: ["headset", "headsetLight"],
-    meow: [`hair${look.hair}` as Slot, "earInner"],
-    agent: ["outline", "outline"],
+function legendFor(look: CharacterLook): Legend {
+  const gear: Record<CharacterOutfit, readonly [Slot, Slot]> = {
+    hat: ["hat", "hatBand"],
+    headset: ["headset", "headsetLight"],
+    cat: [`hair${look.hair}` as Slot, "earInner"],
+    plain: ["outline", "outline"],
   };
   return {
     o: "outline",
@@ -301,8 +299,8 @@ function legendFor(look: CharacterLook, role: CharacterRole): Legend {
     T: `shirtShade${look.shirt}` as Slot,
     p: `pants${look.pants}` as Slot,
     b: "shoes",
-    a: gear[role][0],
-    A: gear[role][1],
+    a: gear[look.outfit][0],
+    A: gear[look.outfit][1],
     c: "cape",
     C: "capeShade",
   };
@@ -317,26 +315,20 @@ function patched(rows: readonly string[], patches: readonly Patch[]): string[] {
   return out.map((line) => line.join(""));
 }
 
-function headCanvas(
-  facing: Facing,
-  look: CharacterLook,
-  role: CharacterRole,
-  legend: Legend,
-  eyesShut: boolean,
-): Canvas {
+function headCanvas(facing: Facing, look: CharacterLook, legend: Legend, eyesShut: boolean): Canvas {
   const view = facing === "up" || facing === "down" ? facing : "side";
   const base = view === "up" ? HEAD_UP : view === "down" ? HEAD_DOWN : HEAD_RIGHT;
   const hair = HAIR_STYLES[look.hairStyle % HAIR_STYLES.length]![view];
   const eyes = !eyesShut ? [] : view === "down" ? EYES_SHUT : view === "side" ? EYES_SHUT_SIDE : [];
   const head = paint(patched(base, [...hair, ...eyes]), legend);
   const gear =
-    role === "overseer"
+    look.outfit === "hat"
       ? HAT
-      : role === "nexus"
+      : look.outfit === "headset"
         ? facing === "up"
           ? HEADSET_BACK
           : HEADSET_FRONT
-        : role === "meow"
+        : look.outfit === "cat"
           ? facing === "up"
             ? EARS_BACK
             : EARS
@@ -347,7 +339,7 @@ function headCanvas(
 
 /** Draws one frame facing down, up or right. Left is the mirror of right, done by the caller. */
 function compose(spec: Required<CharacterSpec>, eyesShut = false): Canvas {
-  const { role, look, pose, frame } = spec;
+  const { look, pose, frame } = spec;
   const seated = pose === "sit" || pose === "sleep" || pose === "doze";
   // Seated characters face the desk or the viewer; asleep at a desk is always slumped toward it.
   const facing: Facing =
@@ -357,14 +349,14 @@ function compose(spec: Required<CharacterSpec>, eyesShut = false): Canvas {
         ? "down"
         : spec.facing;
   const back = facing === "up";
-  const legend = legendFor(look, role);
+  const legend = legendFor(look);
   const out = canvas(CHARACTER_WIDTH, CHARACTER_HEIGHT);
   const drop = seated ? SEATED_DROP : 0;
   const acting = frame === 1 && !back;
 
-  const backItem = role === "overseer" ? CAPE : role === "meow" ? TAIL : null;
+  const backItem = look.outfit === "hat" ? CAPE : look.outfit === "cat" ? TAIL : null;
   const drawBackItem = () => {
-    if (backItem) blit(out, paint(backItem, legend), 0, BACK_ITEM_TOP[role] + drop);
+    if (backItem) blit(out, paint(backItem, legend), 0, BACK_ITEM_TOP[look.outfit] + drop);
   };
 
   let torso = TORSO_IDLE;
@@ -410,7 +402,7 @@ function compose(spec: Required<CharacterSpec>, eyesShut = false): Canvas {
     blit(out, paint(BOOK, PROP_LEGEND), BOOK_LEFT, TORSO_TOP + 1 + drop);
   }
   if (seated && back) blit(out, paint(CHAIR_ROWS, PROP_LEGEND), 0, CHARACTER_HEIGHT - CHAIR_ROWS.length);
-  blit(out, headCanvas(facing, look, role, legend, eyesShut || pose === "doze"), 0, headDrop);
+  blit(out, headCanvas(facing, look, legend, eyesShut || pose === "doze"), 0, headDrop);
   if (sipping) {
     blit(out, paint(ARM_RAISED, legend), 12, 10);
     blit(out, paint(CUP, PROP_LEGEND), 8, 9);
@@ -439,7 +431,7 @@ function draw(spec: Required<CharacterSpec>): Canvas {
   return spec.facing === "left" ? mirror(compose({ ...spec, facing: "right" })) : compose(spec);
 }
 
-/** Looks times roles times frames runs to hundreds of thousands of drawings; keep the recent ones. */
+/** Looks times frames runs to hundreds of thousands of drawings; keep the recent ones. */
 export const CHARACTER_MAX_CACHED = 1024;
 const cache = new Lru<Bitmap>(CHARACTER_MAX_CACHED);
 
@@ -449,9 +441,9 @@ export function character(spec: CharacterSpec): Bitmap {
   const frames = CHARACTER_FRAMES[pose];
   const frame = (((spec.frame ?? 0) % frames) + frames) % frames;
   const carry = spec.carry ?? null;
-  const full = { role: spec.role, look: spec.look, pose, facing: spec.facing ?? "down", frame, carry };
-  const { skin, hair, hairStyle, shirt, pants } = spec.look;
-  const key = `c:${full.role}:${pose}:${full.facing}:${frame}:${skin}.${hair}.${hairStyle}.${shirt}.${pants}:${carry ?? ""}`;
+  const full = { look: spec.look, pose, facing: spec.facing ?? "down", frame, carry };
+  const { skin, hair, hairStyle, shirt, pants, outfit } = spec.look;
+  const key = `c:${outfit}:${pose}:${full.facing}:${frame}:${skin}.${hair}.${hairStyle}.${shirt}.${pants}:${carry ?? ""}`;
   let bitmap = cache.get(key);
   if (!bitmap) {
     const drawn = draw(full);
