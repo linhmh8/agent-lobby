@@ -231,10 +231,10 @@ const EYES_SHUT_SIDE: readonly Patch[] = [
 const TORSO_TOP = 13;
 const SEATED_DROP = 2;
 
+// Rows 3 to 10 of the head: a band over the hair, a cup on each ear and, except from behind, a microphone
+// by the mouth.
+const HEADSET_TOP = 3;
 const HEADSET_FRONT = [
-  ".........oAAo...",
-  ".........oAAo...",
-  "..........oo....",
   "....oooooooo....",
   "...oaaaaaaaao...",
   "................",
@@ -244,7 +244,7 @@ const HEADSET_FRONT = [
   "..oa........ao..",
   "..........Aaa...",
 ];
-const HEADSET_BACK = HEADSET_FRONT.slice(0, 10);
+const HEADSET_BACK = HEADSET_FRONT.slice(0, 7);
 
 // What an outfit puts on the chest, from the torso's top row down. A suit's jacket is the torso itself in
 // the jacket's colours, so only the shirt front and the tie are drawn here.
@@ -298,7 +298,9 @@ function headCanvas(facing: Facing, look: CharacterLook, legend: Legend, eyesShu
   const hair = HAIR_STYLES[look.hairStyle % HAIR_STYLES.length]![view];
   const eyes = !eyesShut ? [] : view === "down" ? EYES_SHUT : view === "side" ? EYES_SHUT_SIDE : [];
   const head = paint(patched(base, [...hair, ...eyes]), legend);
-  if (look.outfit === "headset") blit(head, paint(view === "up" ? HEADSET_BACK : HEADSET_FRONT, legend));
+  if (look.outfit === "headset") {
+    blit(head, paint(view === "up" ? HEADSET_BACK : HEADSET_FRONT, legend), 0, HEADSET_TOP);
+  }
   if (view === "up" && CHEST[look.outfit]) blit(head, paint(NAPE, legend), 0, NAPE_ROW);
   return head;
 }
