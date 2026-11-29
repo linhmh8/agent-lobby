@@ -28,7 +28,7 @@ import { ELLIPSIS, FACES, FALLBACK, FONT_HEIGHT, GLYPH_CHARS, ICON, glyph } from
 import { COMPOSITE_MAX_ENTRIES, composite, mirror, paint, type Bitmap } from "../client/pixel/grid";
 import { Lru } from "../client/pixel/lru";
 import { OUTFITS, SHADOW_OF, SLOTS, lookFor, officePalette, paletteColor, slotIndex } from "../client/pixel/palette";
-import type { CharacterLook } from "../client/pixel/palette";
+import type { CharacterLook, Slot } from "../client/pixel/palette";
 import { adler32, crc32, deflate, encodeIndexedPng, pngDataUri, toBase64, upscale, type Rgba } from "../client/pixel/png";
 import { PROPS, PROP_USES, TILE, archiveLevel, door, prop, tile, wallTop, wallTopAt } from "../client/pixel/props";
 import type { PropId, ScreenState, TileId } from "../client/pixel/props";
@@ -108,6 +108,7 @@ const TILE_IDS: TileId[] = [
 ];
 // Plain, so a test of the body is not a test of whatever "agent-1" happens to wear.
 const LOOK: CharacterLook = { ...lookFor("agent-1"), outfit: "plain" };
+const SUIT: CharacterLook = { ...LOOK, outfit: "suit" };
 const CAT: CharacterLook = { ...LOOK, outfit: "cat" };
 const bytes = (text: string) => Uint8Array.from(Buffer.from(text, "latin1"));
 
@@ -289,17 +290,34 @@ describe("characters", () => {
     }
   });
 
-  it("tells the outfits apart by outline alone, from the front and from behind", () => {
-    for (const facing of ["down", "up"] as const) {
-      for (const pose of ["idle", "sit"] as const) {
-        const shapes = OUTFITS.map((outfit) => opaque(character({ look: { ...LOOK, outfit }, pose, facing })));
-        for (let a = 0; a < shapes.length; a++) {
-          for (let b = a + 1; b < shapes.length; b++) {
-            expect(difference(shapes[a]!, shapes[b]!), `${OUTFITS[a]} vs ${OUTFITS[b]} ${pose} ${facing}`).toBeGreaterThanOrEqual(8);
-          }
+  it("tells the outfits apart from the front, and from behind at a desk", () => {
+    for (const [pose, facing, least] of [
+      ["idle", "down", 8],
+      ["sit", "down", 8],
+      // A chair back hides the chest, so a suit shows there only at the nape.
+      ["sit", "up", 4],
+    ] as const) {
+      const drawn = OUTFITS.map((outfit) => [...character({ look: { ...LOOK, outfit }, pose, facing }).pixels]);
+      for (let a = 0; a < drawn.length; a++) {
+        for (let b = a + 1; b < drawn.length; b++) {
+          expect(difference(drawn[a]!, drawn[b]!), `${OUTFITS[a]} vs ${OUTFITS[b]} ${pose} ${facing}`).toBeGreaterThanOrEqual(least);
         }
       }
     }
+  });
+
+  it("puts a suit's jacket over the shirt and keeps the shirt's colour for the tie", () => {
+    const shirt = slotIndex(`shirt${LOOK.shirt}` as Slot);
+    const count = (bitmap: Bitmap, slot: number) => bitmap.pixels.filter((value) => value === slot).length;
+    const plain = character({ look: LOOK });
+    const suit = character({ look: SUIT });
+    expect(count(suit, slotIndex("jacket"))).toBeGreaterThan(20);
+    expect(count(suit, shirt)).toBeGreaterThan(0);
+    expect(count(suit, shirt)).toBeLessThan(count(plain, shirt) / 4);
+    // From behind there is no tie, only the collar.
+    const behind = character({ look: SUIT, facing: "up" });
+    expect(count(behind, shirt)).toBe(0);
+    expect(count(behind, slotIndex("white"))).toBeGreaterThan(0);
   });
 
   it("returns one object per drawing and wraps frames", () => {

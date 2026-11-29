@@ -37,10 +37,8 @@ const FIXED_SLOTS = [
   "outline",
   "white",
   "shoes",
-  "hat",
-  "hatBand",
-  "cape",
-  "capeShade",
+  "jacket",
+  "jacketShade",
   "headset",
   "headsetLight",
   "earInner",
@@ -206,10 +204,8 @@ function build(theme: PluginTheme): Palette {
     outline,
     white: dark ? mix(PAPER, surface0, 0.08) : PAPER,
     shoes: mix(INK, surface2, 0.18),
-    hat: tint("#33457a", 0.04),
-    hatBand: tint("#e6b83f", 0.04),
-    cape: tint("#8f3046", 0.04),
-    capeShade: darken(tint("#8f3046", 0.04), 0.28),
+    jacket: tint("#33457a", 0.04),
+    jacketShade: darken(tint("#33457a", 0.04), 0.28),
     headset: tint("#39414f", 0.04),
     headsetLight: tint("#35d0c0", 0.02),
     earInner: tint("#f3a6bb", 0.04),
@@ -295,9 +291,9 @@ export function officePalette(theme: PluginTheme): Palette {
   return palette;
 }
 
-/** What a character wears over the shared body: `hat` comes with a cape, `cat` is ears and a tail. */
-export type CharacterOutfit = "plain" | "hat" | "headset" | "cat";
-export const OUTFITS: readonly CharacterOutfit[] = ["plain", "hat", "headset", "cat"];
+/** What a character wears over the shared body: `suit` is a jacket and tie, `cat` is ears and a tail. */
+export type CharacterOutfit = "plain" | "suit" | "headset" | "cat";
+export const OUTFITS: readonly CharacterOutfit[] = ["plain", "suit", "headset", "cat"];
 
 export interface CharacterLook {
   readonly skin: number;
