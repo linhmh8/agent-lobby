@@ -58,9 +58,11 @@ facing up carries the chair's back in its own drawing, so the order chair, desk,
 for every pose. `sit` facing up is the typing pose; its two frames are the keystrokes. `sleep`
 ignores facing.
 
-Outfits differ in outline, not only colour: `hat` is a brimmed hat and a cape, `headset` a headset
-with an antenna, `cat` cat ears and a tail, `plain` none of these. `lookFor(agentId)` picks skin,
-hair, hair style, shirt, trousers and outfit, the same every time for the same id.
+Outfits are office wear: `suit` is a jacket over a white shirt with a tie in the shirt's colour,
+`headset` a headset with a microphone, `badge` a staff card on a lanyard, `plain` none of these. A
+character typing at a desk has its chest behind the chair back, so there a suit and a badge show
+only at the nape, as a collar or a lanyard. `lookFor(agentId)` picks skin, hair, hair style, shirt,
+trousers and outfit, the same every time for the same id.
 
 ## Scale
 

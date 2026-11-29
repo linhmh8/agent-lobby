@@ -12,7 +12,7 @@ A message from one agent to another shows as a bubble over the sender and an env
 
 Selecting a character shows its recent chat, read-only, under its pending permissions with Allow, Deny and Review and icons for details, Open, Message and Archive. A List toggle shows the same agents as rows with a small animated state icon.
 
-A character's skin, hair, clothes and outfit (plain, a hat and cape, a headset, or cat ears and a tail) come from its agent's ID, so the same agent is always the same person. The look says nothing about the agent.
+A character's skin, hair, clothes and outfit (plain, a suit and tie, a headset, or a staff badge on a lanyard) come from its agent's ID, so the same agent is always the same person. The look says nothing about the agent.
 
 ## Size and cost
 
