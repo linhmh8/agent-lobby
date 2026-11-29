@@ -41,7 +41,6 @@ const FIXED_SLOTS = [
   "jacketShade",
   "headset",
   "headsetLight",
-  "earInner",
   "floor",
   "floorAlt",
   "floorSeam",
@@ -208,7 +207,6 @@ function build(theme: PluginTheme): Palette {
     jacketShade: darken(tint("#33457a", 0.04), 0.28),
     headset: tint("#39414f", 0.04),
     headsetLight: tint("#35d0c0", 0.02),
-    earInner: tint("#f3a6bb", 0.04),
     floor: surface1,
     floorAlt: mix(surface1, foreground, 0.025),
     floorSeam: mix(surface1, foreground, 0.06),
@@ -291,9 +289,9 @@ export function officePalette(theme: PluginTheme): Palette {
   return palette;
 }
 
-/** What a character wears over the shared body: `suit` is a jacket and tie, `cat` is ears and a tail. */
-export type CharacterOutfit = "plain" | "suit" | "headset" | "cat";
-export const OUTFITS: readonly CharacterOutfit[] = ["plain", "suit", "headset", "cat"];
+/** What a character wears to the office: `suit` is a jacket and tie, `badge` a staff card on a lanyard. */
+export type CharacterOutfit = "plain" | "suit" | "headset" | "badge";
+export const OUTFITS: readonly CharacterOutfit[] = ["plain", "suit", "headset", "badge"];
 
 export interface CharacterLook {
   readonly skin: number;

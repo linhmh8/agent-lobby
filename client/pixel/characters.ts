@@ -1,12 +1,12 @@
 import { blit, canvas, mirror, paint, type Bitmap, type Canvas, type Legend } from "./grid";
 import { Lru } from "./lru";
-import type { CharacterLook, CharacterOutfit, Slot } from "./palette";
+import { SHIRT_COUNT, type CharacterLook, type CharacterOutfit, type Slot } from "./palette";
 import { CHAIR_ROWS, PROP_LEGEND } from "./props";
 
 /**
- * People, 16 x 24, feet on the bottom row (lying down, 24 x 16). A character is composed from layers (tail, body,
- * what the outfit puts on the chest, chair back, head, headgear), so every outfit shares one body and every pose
- * shares one head.
+ * People, 16 x 24, feet on the bottom row (lying down, 24 x 16). A character is composed from layers (body, what
+ * the outfit puts on the chest, chair back, head, headset), so every outfit shares one body and every pose shares
+ * one head.
  *
  * Legend: o outline, s/S skin, h/H hair, t/T shirt or jacket, p pants, b shoes,
  * a/A the outfit's two colours.
@@ -231,16 +231,6 @@ const EYES_SHUT_SIDE: readonly Patch[] = [
 const TORSO_TOP = 13;
 const SEATED_DROP = 2;
 
-const TAIL = [
-  "..............o.",
-  ".............oao",
-  ".............oao",
-  "............oao.",
-  "...........oao..",
-  "...........oo...",
-];
-const TAIL_TOP = 15;
-
 const HEADSET_FRONT = [
   ".........oAAo...",
   ".........oAAo...",
@@ -255,21 +245,15 @@ const HEADSET_FRONT = [
   "..........Aaa...",
 ];
 const HEADSET_BACK = HEADSET_FRONT.slice(0, 10);
-const EARS = [
-  "....o......o....",
-  "...oao....oao...",
-  "...oaAo..oAao...",
-  "...oaaaooaaao...",
-];
-const EARS_BACK = EARS.map((line) => line.replace(/A/g, "a"));
 
 // What an outfit puts on the chest, from the torso's top row down. A suit's jacket is the torso itself in
 // the jacket's colours, so only the shirt front and the tie are drawn here.
 const CHEST: Readonly<Partial<Record<CharacterOutfit, readonly string[]>>> = {
   suit: ["......aAAa......", "......aAAa......", ".......AA......."],
+  badge: [".....a....a.....", "......a..a......", ".......AA.......", ".......AA......."],
 };
-// From behind, a suit shows its collar at the nape. It is drawn on the head's last row, so it stays in sight
-// above a chair back.
+// From behind, the same outfits show a collar or a lanyard at the nape. It is drawn on the head's last row, so it
+// stays in sight above a chair back.
 const NAPE = ["......aaaa......"];
 const NAPE_ROW = 12;
 
@@ -281,7 +265,8 @@ function legendFor(look: CharacterLook): Legend {
     // A white shirt, and a tie in the colour this person's shirt would have been.
     suit: ["white", shirt],
     headset: ["headset", "headsetLight"],
-    cat: [`hair${look.hair}` as Slot, "earInner"],
+    // The lanyard takes the shirt colour half the palette away, which never matches the shirt under it.
+    badge: [`shirt${(look.shirt + SHIRT_COUNT / 2) % SHIRT_COUNT}` as Slot, "white"],
   };
   return {
     o: "outline",
@@ -313,17 +298,7 @@ function headCanvas(facing: Facing, look: CharacterLook, legend: Legend, eyesShu
   const hair = HAIR_STYLES[look.hairStyle % HAIR_STYLES.length]![view];
   const eyes = !eyesShut ? [] : view === "down" ? EYES_SHUT : view === "side" ? EYES_SHUT_SIDE : [];
   const head = paint(patched(base, [...hair, ...eyes]), legend);
-  const gear =
-    look.outfit === "headset"
-      ? facing === "up"
-        ? HEADSET_BACK
-        : HEADSET_FRONT
-      : look.outfit === "cat"
-        ? facing === "up"
-          ? EARS_BACK
-          : EARS
-        : null;
-  if (gear) blit(head, paint(gear, legend));
+  if (look.outfit === "headset") blit(head, paint(view === "up" ? HEADSET_BACK : HEADSET_FRONT, legend));
   if (view === "up" && CHEST[look.outfit]) blit(head, paint(NAPE, legend), 0, NAPE_ROW);
   return head;
 }
@@ -344,10 +319,6 @@ function compose(spec: Required<CharacterSpec>, eyesShut = false): Canvas {
   const out = canvas(CHARACTER_WIDTH, CHARACTER_HEIGHT);
   const drop = seated ? SEATED_DROP : 0;
   const acting = frame === 1 && !back;
-
-  const drawTail = () => {
-    if (look.outfit === "cat") blit(out, paint(TAIL, legend), 0, TAIL_TOP + drop);
-  };
 
   let torso = TORSO_IDLE;
   let legs = seated ? LEGS_SEATED : LEGS_IDLE;
@@ -379,12 +350,10 @@ function compose(spec: Required<CharacterSpec>, eyesShut = false): Canvas {
     headDrop += frame;
   }
 
-  if (!back) drawTail();
   const body = canvas(CHARACTER_WIDTH, CHARACTER_HEIGHT);
   blit(body, paint(legs, legend), 0, CHARACTER_HEIGHT - legs.length);
   blit(body, paint(torso, legend), 0, TORSO_TOP + drop);
   blit(out, flip ? mirror(body) : body);
-  if (back) drawTail();
   const chest = CHEST[look.outfit];
   if (chest && !back) blit(out, paint(chest, legend), 0, TORSO_TOP + drop);
   const cup = spec.carry === "cup" || pose === "drink";

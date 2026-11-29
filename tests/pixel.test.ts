@@ -109,7 +109,7 @@ const TILE_IDS: TileId[] = [
 // Plain, so a test of the body is not a test of whatever "agent-1" happens to wear.
 const LOOK: CharacterLook = { ...lookFor("agent-1"), outfit: "plain" };
 const SUIT: CharacterLook = { ...LOOK, outfit: "suit" };
-const CAT: CharacterLook = { ...LOOK, outfit: "cat" };
+const HEADSET: CharacterLook = { ...LOOK, outfit: "headset" };
 const bytes = (text: string) => Uint8Array.from(Buffer.from(text, "latin1"));
 
 /** Reads back a PNG written by the encoder: checks every CRC and returns the palette indices. */
@@ -184,7 +184,7 @@ describe("png", () => {
 
   it("upscales by repeating pixels", () => {
     expect([...upscale(Uint8Array.of(1, 2, 3, 4), 2, 2, 2)]).toEqual([1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 4, 4]);
-    const sprite = character({ look: CAT });
+    const sprite = character({ look: HEADSET });
     const uri = pngDataUri(sprite.pixels, sprite.width, sprite.height, officePalette(LIGHT).colors, 4);
     expect(uri.startsWith("data:image/png;base64,")).toBe(true);
     const image = decode(Uint8Array.from(Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64")));
@@ -292,9 +292,10 @@ describe("characters", () => {
 
   it("tells the outfits apart from the front, and from behind at a desk", () => {
     for (const [pose, facing, least] of [
-      ["idle", "down", 8],
-      ["sit", "down", 8],
-      // A chair back hides the chest, so a suit shows there only at the nape.
+      // The least from the front is a badge under long hair: the card, and the lanyard where the hair ends.
+      ["idle", "down", 6],
+      ["sit", "down", 6],
+      // A chair back hides the chest, so a suit and a badge show there only at the nape.
       ["sit", "up", 4],
     ] as const) {
       const drawn = OUTFITS.map((outfit) => [...character({ look: { ...LOOK, outfit }, pose, facing }).pixels]);
@@ -321,7 +322,7 @@ describe("characters", () => {
   });
 
   it("returns one object per drawing and wraps frames", () => {
-    const spec = { look: { ...LOOK, outfit: "headset" }, pose: "walk", facing: "left" } as const;
+    const spec = { look: HEADSET, pose: "walk", facing: "left" } as const;
     expect(character({ ...spec, frame: 1 })).toBe(character({ ...spec, frame: 5 }));
     expect(character({ ...spec, frame: -1 })).toBe(character({ ...spec, frame: 3 }));
     expect(character({ look: LOOK })).toBe(character({ look: { ...LOOK }, pose: "idle", facing: "down", frame: 0 }));
@@ -389,8 +390,8 @@ describe("characters", () => {
     const dozing = character({ look: LOOK, pose: "doze" });
     expect(difference([...awake.pixels], [...dozing.pixels])).toBeGreaterThan(6);
     // A lying figure is a standing one turned a quarter turn: same number of drawn pixels, bar the eyes.
-    const lying = character({ look: CAT, pose: "lie" });
-    const standing = character({ look: CAT });
+    const lying = character({ look: HEADSET, pose: "lie" });
+    const standing = character({ look: HEADSET });
     const drawn = (bitmap: Bitmap) => opaque(bitmap).filter(Boolean).length;
     expect(drawn(lying)).toBe(drawn(standing));
     expect([...lying.pixels].filter((value) => value === eye).length).not.toBe(0);
@@ -406,8 +407,8 @@ describe("characters", () => {
   });
 
   it("shows a different person for a different look", () => {
-    const one = character({ look: { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0, outfit: "cat" } });
-    const other = character({ look: { skin: 3, hair: 4, hairStyle: 1, shirt: 5, pants: 2, outfit: "cat" } });
+    const one = character({ look: { skin: 0, hair: 0, hairStyle: 0, shirt: 0, pants: 0, outfit: "badge" } });
+    const other = character({ look: { skin: 3, hair: 4, hairStyle: 1, shirt: 5, pants: 2, outfit: "badge" } });
     expect(difference([...one.pixels], [...other.pixels])).toBeGreaterThan(60);
   });
 });
@@ -1065,10 +1066,10 @@ describe("animation strips", () => {
     expect(stateIcon("working")).toMatchObject({ frames: 4, frameWidth: 8, frameHeight: 8 });
     expect(stateIcon("working").strip.width).toBe(32);
     expect(emoteAnimation("readySpark")).toMatchObject({ frames: 8, frameWidth: 12 });
-    const walk = characterAnimation({ look: CAT, pose: "walk", facing: "left" });
+    const walk = characterAnimation({ look: HEADSET, pose: "walk", facing: "left" });
     expect([walk.frames, walk.strip.width, walk.strip.height]).toEqual([4, 64, 24]);
-    expect(walk.still).toBe(character({ look: CAT, pose: "walk", facing: "left", frame: 0 }));
-    const lying = characterAnimation({ look: CAT, pose: "lie" });
+    expect(walk.still).toBe(character({ look: HEADSET, pose: "walk", facing: "left", frame: 0 }));
+    const lying = characterAnimation({ look: HEADSET, pose: "lie" });
     expect([lying.frameWidth, lying.frameHeight, lying.anchor]).toEqual([24, 16, { x: 12, y: 16 }]);
     for (const one of [stateIcon("needs-input"), stateIcon("idle"), deskAnimation("lit"), emoteAnimation("readyBob"), walk]) {
       expect(one.frameMs).toBeGreaterThanOrEqual(100);
