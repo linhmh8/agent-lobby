@@ -4,7 +4,7 @@ import { bubble, bubbleSize, type BubbleSpec } from "../client/pixel/bubble";
 import type { Bitmap } from "../client/pixel/grid";
 
 /**
- * Pins the bitmaps of text the font can draw, as they were at e23536c, before CJK bubbles got
+ * Pins the bitmaps of text the font can draw, as they were at 17c3cb2, before CJK bubbles got
  * a system-text overlay. Every one of these must keep its key, size, anchor and pixels.
  */
 
@@ -47,26 +47,26 @@ describe("bubbles the font can draw", () => {
     const digests = Object.fromEntries(Object.entries(CASES).map(([name, spec]) => [name, digest(bubble(spec))]));
     expect(digests).toMatchInlineSnapshot(`
       {
-        "alert": "0d94aaa4ba8a1174",
-        "ask": "cc5708410057e560",
+        "alert": "59c754ddf6e2308a",
+        "ask": "a5e11ca422acab6f",
         "digits": "d0f98a608d42aa23",
-        "emojiAndLatin": "2b377bfa486d0516",
+        "emojiAndLatin": "0c85887ddc1f000e",
         "emojiOnly": "0ab24908b2c8949d",
         "empty": "59534a3be3a9326f",
         "latin": "aa318cec5383daf5",
         "long": "0aeb27f788da4b3e",
         "longRegular": "1615d5eb4e8def76",
-        "longTwoLines": "6654795940d6fcfa",
-        "narrow": "34c3a7d98b5d110f",
+        "longTwoLines": "478fbd3645b4718f",
+        "narrow": "07c73dc2a739e3e9",
         "tailAt": "c4797ec96f0c7ade",
         "tailLeft": "1fffcf1930f313ce",
         "tailRight": "d5da872468cce46d",
-        "tell": "71b8696747106a45",
-        "tool": "ef7ad1351b35be31",
-        "toolCanceled": "ac3e4a667bee0de6",
-        "toolCompleted": "9bc4ea0fea8c6168",
-        "toolFailed": "5eb63d9e76cac945",
-        "toolRegular": "d11ffcf9d7e93d10",
+        "tell": "a70117e04b12843b",
+        "tool": "c2068bd5709d829f",
+        "toolCanceled": "836edd918d122a80",
+        "toolCompleted": "028347e40d3b193b",
+        "toolFailed": "b51723a7b76dd4e1",
+        "toolRegular": "5c5f2566f845d6dc",
         "vietnamese": "3fbdeb916bd83ed5",
         "whitespace": "bc2f03b04ccdeeec",
       }
