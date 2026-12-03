@@ -58,6 +58,7 @@ import {
   bubbleSystemWords,
   snapToDevice,
   systemBubbleSize,
+  type BubbleArt,
   type BubbleMeasure,
   type CharacterPose,
 } from "./sprites";
@@ -519,6 +520,15 @@ const DeskCell = memo(function DeskCell({ theme, tile, node, desk, presence, sel
   before.onPress === after.onPress,
 );
 
+/** System-font words a bubble last measured, and what they were measured for. */
+interface SystemBubble {
+  measure: BubbleMeasure;
+  art: BubbleArt;
+  words: string;
+  tile: number;
+  available: number;
+}
+
 /**
  * A pixel bubble over its speaker. It follows the character as it walks and
  * stays inside the office; the tail points at where the speaker belongs.
@@ -552,9 +562,21 @@ const SpeechBubble = memo(function SpeechBubble({
   const available = officeWidth - 4;
   // Words the bitmap font cannot draw are laid over the bubble in the system font, measured first.
   const words = useMemo(() => bubbleSystemWords(art.text), [art.text]);
-  const [measure, setMeasure] = useState<BubbleMeasure | null>(null);
-  const measured = words !== null && measure !== null && measure.key === bubbleMeasureKey(art, words, tile, available) ? measure : null;
-  const { width, height } = measured ? systemBubbleSize(art, tile, available, measured) : bubbleSize(art, tile, available);
+  const [last, setLast] = useState<SystemBubble | null>(null);
+  const key = words === null ? null : bubbleMeasureKey(art, words, tile, available);
+  const measuring = key !== null && last?.measure.key !== key;
+  const onMeasure = useCallback(
+    (measure: BubbleMeasure) => {
+      if (words !== null) setLast({ measure, art, words, tile, available });
+    },
+    [art, words, tile, available],
+  );
+  // While new words are measured, a streamed reply or a zoom, the bubble keeps showing the last
+  // words it measured instead of vanishing and fading in again.
+  const shown = key === null ? null : last;
+  const { width, height } = shown
+    ? systemBubbleSize(shown.art, shown.tile, shown.available, shown.measure)
+    : bubbleSize(art, tile, available);
   const follow = useMemo(
     () => bubbleFollow(bubbleTrack(width, height, tile, officeWidth, clearance * tile)),
     [width, height, tile, officeWidth, clearance],
@@ -569,19 +591,20 @@ const SpeechBubble = memo(function SpeechBubble({
       pointerEvents="none"
       style={{ position: "absolute", left: 0, top: 0, width, height, zIndex: ABOVE_ROOM + 1 }}
     >
-      {words !== null && !measured ? (
-        <BubbleTextMeasure tile={tile} art={art} text={words} availablePx={available} onMeasure={setMeasure} />
-      ) : (
+      {measuring && words !== null ? (
+        <BubbleTextMeasure tile={tile} art={art} text={words} availablePx={available} onMeasure={onMeasure} />
+      ) : null}
+      {key !== null && !shown ? null : (
         <FadeIn ms={160} still={reduced}>
-          {words !== null && measured ? (
+          {shown ? (
             <SystemBubbleSprite
               theme={theme}
-              tile={tile}
-              art={art}
-              text={words}
-              availablePx={available}
+              tile={shown.tile}
+              art={shown.art}
+              text={shown.words}
+              availablePx={shown.available}
               tail={centre - left}
-              measure={measured}
+              measure={shown.measure}
             />
           ) : (
             <BubbleSprite theme={theme} tile={tile} art={art} availablePx={available} tail={centre - left} />
